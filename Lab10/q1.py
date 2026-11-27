@@ -1,0 +1,83 @@
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+from sklearn.datasets import load_wine
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import accuracy_score
+
+wine = load_wine()
+
+X = wine.data
+y = wine.target
+
+print("Number of Samples:", X.shape[0])
+print("Number of Features:", X.shape[1])
+print("Number of Classes:", len(np.unique(y)))
+
+print("\nFeature Names:")
+print(wine.feature_names)
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.30, random_state=42, stratify=y
+)
+
+scaler = StandardScaler()
+
+X_train = scaler.fit_transform(X_train)
+X_test = scaler.transform(X_test)
+
+knn = KNeighborsClassifier(n_neighbors=5)
+dt = DecisionTreeClassifier(max_depth=4, random_state=42)
+rf = RandomForestClassifier(n_estimators=100, random_state=42)
+
+knn.fit(X_train, y_train)
+dt.fit(X_train, y_train)
+rf.fit(X_train, y_train)
+
+knn_pred = knn.predict(X_test)
+dt_pred = dt.predict(X_test)
+rf_pred = rf.predict(X_test)
+
+knn_acc = accuracy_score(y_test, knn_pred)
+dt_acc = accuracy_score(y_test, dt_pred)
+rf_acc = accuracy_score(y_test, rf_pred)
+
+results = pd.DataFrame({
+    "Model": ["KNN (k=5)", "Decision Tree", "Random Forest"],
+    "Accuracy": [knn_acc, dt_acc, rf_acc]
+})
+
+print("\nModel Accuracy:")
+print(results.to_string(index=False))
+
+k_values = range(1, 21)
+accuracies = []
+
+for k in k_values:
+    model = KNeighborsClassifier(n_neighbors=k)
+    model.fit(X_train, y_train)
+
+    prediction = model.predict(X_test)
+    acc = accuracy_score(y_test, prediction)
+
+    accuracies.append(acc)
+
+best_index = np.argmax(accuracies)
+best_k = list(k_values)[best_index]
+best_accuracy = accuracies[best_index]
+
+print("\nBest K:", best_k)
+print("Best K Accuracy:", best_accuracy)
+
+plt.plot(list(k_values), accuracies, marker='o')
+plt.xlabel("Value of K")
+plt.ylabel("Accuracy")
+plt.title("KNN Accuracy vs K")
+plt.xticks(list(k_values))
+plt.grid()
+plt.show()
